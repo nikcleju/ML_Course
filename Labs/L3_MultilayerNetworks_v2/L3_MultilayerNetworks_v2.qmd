@@ -1,0 +1,415 @@
+---
+title: 'ML Laboratory 03: Multilayer Perceptron Networks'
+subtitle: 'From One Neuron to a Network'
+format:
+  html:
+    embed-resources: true
+    html-math-method: mathml
+  pdf:
+    pdf-engine: xelatex
+    latex-auto-install: false
+toc: true
+number-sections: true
+execute:
+  eval: false
+---
+
+# Objective
+
+Train multilayer networks for classification, compute a network's output by hand,
+choose the network size with validation data, and recognize common evaluation mistakes.
+
+# How this lab works
+
+Use **MATLAB R2021a or newer with Statistics and Machine Learning Toolbox**.
+Make the lab folder MATLAB's Current Folder.
+
+Each part starts with a short explanation of its concepts. Then you write the code yourself,
+in the part's script, which only loads the data and contains the headings.
+
+- Write your code in the provided files.
+- **Checkpoints** give values you should obtain. If yours differ, look for the mistake
+  before going on.
+- Write your answers as comments (`%` lines) in the **Answers** section of each script,
+  including the results each task asks for (**In Answers** lines).
+- The parts are independent: if you did not finish Part 1, start Part 2 anyway.
+
+# Part 1: from one neuron to a network
+
+## Concepts (to read, 15 min)
+
+### From one neuron to a network
+
+In Lab 2, logistic regression computed a linear score and applied the sigmoid:
+
+$$z=b+w_1x_1+\cdots+w_nx_n,\qquad a=\sigma(z)=\frac{1}{1+e^{-z}}.$$
+
+This is one **neuron**: a weighted sum of its inputs plus a bias, followed by an
+**activation function**. One neuron gives one linear boundary (a line, for two inputs).
+
+No single line separates the two classes below.
+
+![No line separates the classes.](img/DatasetAngled1.png){width=40%}
+
+Use **two neurons**: each draws one line. A third neuron combines their
+outputs: "class 1 when both neurons say 1".
+
+![Each hidden neuron draws one line.](img/DatasetAngled2.png){width=45%}
+
+![A third neuron combines the two lines.](img/Network2plus1.png){width=60%}
+
+- The two neurons that receive the inputs form the **hidden layer**.
+- The final neuron(s) form the **output layer**.
+- A **multilayer perceptron (MLP)** has one or more hidden layers. Each neuron
+  receives all outputs of the previous layer (a *fully connected* network).
+
+More hidden neurons draw more lines, so the boundary can take more complex shapes.
+With enough hidden neurons, one hidden layer can approximate any boundary.
+Additional hidden layers combine simple shapes into more complex ones.
+
+![An MLP with three hidden layers.](img/MLP.png){width=50%}
+
+### Layers in matrix form
+
+A layer of $M$ neurons with $N$ inputs computes all neurons at once:
+
+$$z=Wx+b,\qquad a=f(z),$$
+
+where $x$ is the $N\times1$ input column, $W$ is $M\times N$ (row $i$ holds the weights of neuron $i$),
+$b$ is the $M\times1$ bias column, and $f$ is applied to each element.
+
+A network with one hidden layer:
+
+$$z^{(1)}=W^{(1)}x+b^{(1)},\quad a^{(1)}=f\big(z^{(1)}\big),\qquad
+z^{(2)}=W^{(2)}a^{(1)}+b^{(2)},\quad p=\mathrm{softmax}\big(z^{(2)}\big).$$
+
+**Number of parameters.** A layer with $N$ inputs and $M$ neurons has
+$(N+1)\cdot M$ parameters: $N\cdot M$ weights and $M$ biases.
+Example: 4 inputs, 10 hidden neurons, 3 classes:
+$(4+1)\cdot10+(10+1)\cdot3=50+33=83$ parameters.
+
+### Activation functions
+
+Hidden layers (applied to each element):
+
+| Name | Formula |
+|---|---|
+| Sigmoid | $\sigma(z)=\dfrac{1}{1+e^{-z}}$ |
+| ReLU (rectified linear unit) | $\max(z,0)$ |
+| Hyperbolic tangent | $\tanh(z)$ |
+
+Output layer for $K$ classes: **one neuron per class** with **softmax** activation
+
+$$p_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}},\qquad k=1,\ldots,K.$$
+
+All $p_k$ are positive and sum to 1: they are the estimated class probabilities.
+The **predicted class** is the position of the largest $p_k$.
+
+### In MATLAB
+
+**Logistic regression** (Lab 2), for comparison: one neuron, classes 0/1.
+
+```matlab
+mdlLog = fitglm(X, y, 'Distribution', 'binomial');
+pLog = predict(mdlLog, X);              % probabilities of class 1, not classes
+classLog = (pLog >= 0.5);               % compare with threshold 0.5 to get class 0 or 1
+```
+
+**A network:**
+
+```matlab
+rng(1);                                 % using a fixed random seed for reproducibility
+mdl = fitcnet(X, y, 'LayerSizes', 5, 'Activations', 'tanh');
+[predClass, score] = predict(mdl, X);   % predicted classes, class probabilities
+acc = mean(predClass == y);             % fraction of correct predictions
+```
+
+- `X`: one row per point, one column per input (as in Labs 1–2). `y`: column of class labels.
+- `'LayerSizes', 5`: one hidden layer of 5 neurons. `'LayerSizes', [20 10]`: two hidden layers.
+- `'Activations'`: `'relu'` (default), `'sigmoid'`, `'tanh'`. The output layer is always softmax.
+- `score`: one column per class, in the order of `mdl.ClassNames`. `predClass` is the class
+  with the largest score.
+
+**Plots:**
+
+```matlab
+gscatter(X(:,1), X(:,2), y);            % points of a 2-input dataset, coloured by class
+figure;                                 % new figure window
+plotBoundary(mdl, X, y, 'My network');  % decision boundary (supplied function; 2 inputs only)
+```
+
+## Task 1.1: a network on paper (10 min)
+
+A network has 2 inputs, a hidden layer of 2 **sigmoid** neurons, and an output layer of
+2 **softmax** neurons (one per class):
+
+$$W^{(1)}=\begin{bmatrix}2&1\\-1&3\end{bmatrix},\quad b^{(1)}=\begin{bmatrix}0\\1\end{bmatrix},\qquad
+W^{(2)}=\begin{bmatrix}2&-1\\-2&1\end{bmatrix},\quad b^{(2)}=\begin{bmatrix}0\\0\end{bmatrix}.$$
+
+With a calculator, for the input $x=\begin{bmatrix}1\\-1\end{bmatrix}$:
+
+a. Compute $z^{(1)}$, $a^{(1)}$, $z^{(2)}$ and $p$. Which class is predicted?
+b. Repeat with **ReLU** hidden neurons (the output layer stays softmax).
+c. How many parameters does the network have?
+
+Write the results in section 1.1 of `part1.m`.
+
+**Checkpoint:** in a. and b., both values of $p$ are between 0 and 1 and add up to 1.
+
+## Task 1.2: predict before training (2 min)
+
+Plot the data with `gscatter(Xw(:,1), Xw(:,2), yw)`: 200 points, two inputs, classes 0/1.
+A few points have noisy labels (they lie on the "wrong" side).
+
+Before training anything, write one sentence each in section 1.2: how do you expect the decision
+boundary to look for logistic regression (one neuron), for 2 hidden neurons, and for 50 hidden neurons?
+
+## Task 1.3: train and compare (15 min)
+
+Use the functions shown in *In MATLAB* above. Write code that:
+
+1. trains `mdlLogistic`, a logistic regression (Lab 2): `fitglm(Xw, yw, 'Distribution', 'binomial')`;
+2. trains `mdl2`, a network with one hidden layer of **2 sigmoid** neurons, after `rng(1)`;
+3. trains `mdl50`, the same with **50** sigmoid neurons, after `rng(1)`;
+4. computes and prints the training accuracy of all three models (for logistic regression,
+   `predict` gives probabilities: use threshold 0.5 first);
+5. draws the three decision boundaries side by side in one figure, using the supplied `plotBoundary` function.
+
+   ```matlab
+   figure;
+   subplot(1, 3, 1); plotBoundary(mdlLogistic, Xw, yw, 'Logistic regression');
+   subplot(1, 3, 2); plotBoundary(mdl2, Xw, yw, '2 hidden neurons');
+   subplot(1, 3, 3); plotBoundary(mdl50, Xw, yw, '50 hidden neurons');
+   ```
+
+**Checkpoints:** training accuracy below 85% for logistic regression, above 90% for
+2 neurons, close to 100% for 50 neurons. If the 2-neuron boundary is a single straight line,
+training stopped at a poor solution: use `rng(2)` instead and train again.
+
+**In Answers:** the three training accuracies. Was your prediction right? Why does logistic
+regression fail here? Would you trust the 50-neuron network for new points?
+
+
+# Part 2: three classes, wheat seeds
+
+## Concepts (to read, 10 min)
+
+### Training cost
+
+The target for class $k$ is encoded **one-hot**: a vector of $K$ values, with 1 at position $k$
+and 0 elsewhere. For example, class 2 of 3 is $[0,1,0]$.
+
+The training cost is the mean **cross-entropy**:
+
+$$J_{\mathrm{train}}=-\frac{1}{N}\sum_{i=1}^{N}\log p_{i,\,y_i},$$
+
+where $p_{i,\,y_i}$ is the probability the network gives to the **correct** class of
+row $i$. For two classes, this is the binary cross-entropy of Lab 2.
+
+`fitcnet` receives the class labels directly and does the one-hot encoding itself.
+
+### Training
+
+1. The weights start with **random values**.
+2. An optimizer changes all weights step by step to reduce $J_{\mathrm{train}}$.
+3. The derivatives needed at each step are computed by **backpropagation**: the
+   chain rule applied layer by layer, from the output back to the input.
+
+Consequences:
+
+- A different random start gives a different network and slightly different results.
+  `rng(1)` before training fixes the random start, so results are reproducible.
+- Training can occasionally stop at a poor solution. Rerun it with another start.
+- Inputs with very different ranges make training harder. `'Standardize', true`
+  rescales each input column to mean 0 and standard deviation 1, using the training rows.
+  `predict` applies the same rescaling automatically.
+
+### Training, validation and test data
+
+| Rows | Used for |
+|---|---|
+| Training | fitting the weights |
+| Validation | comparing settings (e.g. hidden layer size) and choosing one |
+| Test | evaluating the chosen network, **once**, at the end |
+
+Problems which might happen:
+
+- **Overfitting**: the network fits the training rows, including their noise, much better
+than new rows. Sign: training accuracy is much higher than validation accuracy.
+Larger networks overfit more easily.
+- **Underfitting**: the network is too small to fit even the training rows well
+(training accuracy clearly below that of larger networks).
+
+If we chose the network size using the test rows, the test accuracy would no longer be
+a fair estimate for new data. This is why we need a separate validation set.
+
+## The data
+
+The seeds data describe 199 wheat kernels of three varieties
+(1 = Kama, 2 = Rosa, 3 = Canadian), with 7 measurements from X-ray images.
+The rows are already split, stratified by variety: 119 training, 40 validation, 40 test.
+`part2.m` loads the data and creates `Xtrain`, `ytrain`, `Xval`, `yval`, `Xtest`, `ytest`
+(measurements in `X...`, variety in `y...`).
+
+Set `mySeed` in `part2.m` to a random whole number (e.g. between 1 and 10000). It sets your random seeds,
+so your results differ from your colleagues'.
+
+## In MATLAB
+
+**Evaluation baseline:**
+
+```matlab
+c = mode(ytrain);                   % most frequent value in ytrain
+acc = mean(yval == c);              % compares every element with the single value c
+```
+
+**Training options and results:**
+
+```matlab
+mdl = fitcnet(Xtrain, ytrain, 'LayerSizes', 10, 'Standardize', true);
+% Without "'Standardize', true" the inputs are used as they are (raw).
+
+% Create a confusion matrix
+confusionchart(yval, predClass);         % rows: actual class; columns: predicted class
+
+% Plot the training cost
+plot(mdl.TrainingHistory.Iteration, mdl.TrainingHistory.TrainingLoss);
+xlabel('Iteration'); ylabel('Training cost');
+```
+
+
+## Task 2.1: check the data, baseline (5 min)
+
+1. Check the sizes of `Xtrain`, `Xval` and `Xtest`
+2. Compute the **baseline**: always predict the most frequent training variety.
+   What is its validation accuracy?
+
+**In Answers:** the baseline validation accuracy.
+
+## Task 2.2: a first network (10 min)
+
+1. After `rng(mySeed)`, train `mdlSeeds`: one hidden layer of 10 neurons (default ReLU),
+   with standardized inputs.
+2. Predict the validation rows. Display the probabilities of the first five rows next to the
+   predicted and the actual variety: `disp([score(1:5,:), predClass(1:5), yval(1:5)])`.
+3. Compute the validation accuracy and draw the confusion matrix.
+4. Plot the training cost $J_{\mathrm{train}}$ against the iteration number.
+
+**Checkpoint:** validation accuracy above 85%.
+
+**In Answers:** the validation accuracy. Do the probabilities of each row add up to 1?
+Which varieties are confused?
+What happens to $J_{\mathrm{train}}$ during training?
+
+## Task 2.3: same network, different random starts (10 min)
+
+How much does the result depend on the random start? Does standardization matter?
+
+1. Change the seed in `rng(...)` and rerun the code of Task 2.2. Repeat with at least 5 different seeds. Does the validation
+   accuracy change? By how much?
+2. Remove `'Standardize', true` and repeat with the same seeds. Does the validation accuracy change?
+
+**Checkpoint:** with standardized inputs, all runs are above 85%.
+Without standardization, some runs may fail (accuracy far below 85%).
+
+**In Answers:** the seeds you tried and their validation accuracies, with and without
+standardization.
+
+## Task 2.4: choose the size, test once (15 min)
+
+1. Fix a seed, use standardization. Train a network with each size **1, 3, 10, 50**, and compute the training and validation accuracy.
+
+2. Find the best size and save it as `bestSize`.
+   Start from the highest validation accuracy, but differences smaller than the
+   variation you saw in Task 2.3 do not count; among such near-ties,
+   prefer the smaller network.
+3. After `rng(mySeed)`, train the final network with `bestSize`. Compute its **test** accuracy,
+   draw the test confusion matrix, and compare with the baseline accuracy on the test rows.
+
+Evaluate the test rows **once**. Do not change `bestSize` after seeing the test accuracy.
+
+**In Answers:** the training and validation accuracy of each size; `bestSize` and the reason;
+the test accuracy and the test baseline. Which sizes underfit, which overfit?
+
+# Part 3: review a colleague's script
+
+## The data: MNIST handwritten digits
+
+MNIST is a classic dataset for image classification: 70000 images of handwritten digits
+0–9, written by about 500 people (Y. LeCun, C. Cortes, C. Burges, 1998).
+Each image is 28×28 pixels, grayscale, with a white digit on a black background.
+The task is to recognize the digit: **10 classes**.
+
+![One example of each digit.](img/MNIST_examples.png){width=90%}
+
+We use a subset, already split, in `data/mnist_digits.mat`: **4000 training**, **1000 validation**
+and **1000 test** images.
+
+- Each image is stored as **one row of 784 values** ($28\cdot28$): the 28 pixels of the top row of the
+  image, then the 28 pixels of the second row, and so on (**row by row**).
+- Pixel values are 0 (black) to 255 (white); the script divides them by 255, to get values between 0 and 1.
+- The label of each image is the digit 0–9.
+
+For an MLP, an image is simply a vector of 784 inputs: the network has 784 inputs and 10 outputs.
+
+## Task 3: find and fix the mistakes (18 min)
+
+`part3_colleague.m` trains a network on the MNIST subset. The colleague concludes:
+*"Our network recognizes handwritten digits with almost 100% accuracy."*
+
+1. Run the script. Each training takes up to about a minute.
+2. Save it as `part3_fixed.m`. Find **at least three problems**. At the top of
+   `part3_fixed.m`, list each one as a comment: the line, what is wrong, and why it matters.
+3. Fix the script.
+
+**Checkpoint:** the honest test accuracy is clearly below the colleague's claim (around 90%).
+
+**In Answers** (add a `%% Answers` section at the end of `part3_fixed.m`): the validation accuracies,
+the chosen size and the honest test accuracy.
+
+# Files
+
+Send `part1.m`, `part2.m` and `part3_fixed.m` with all your code and answers.
+
+# MATLAB summary
+
+| Purpose | Code |
+|---|---|
+| Fixed random start (before training) | `rng(1)` |
+| Train an MLP | `mdl = fitcnet(X, y, 'LayerSizes', 10)` |
+| Options of `fitcnet` | `'LayerSizes', [20 10]` (two hidden layers), `'Activations', 'sigmoid'` (default `'relu'`), `'Standardize', true`, `'IterationLimit', 200` |
+| Predicted classes and class probabilities | `[predClass, score] = predict(mdl, X)` |
+| Training cost at every iteration | `mdl.TrainingHistory.Iteration`, `mdl.TrainingHistory.TrainingLoss` |
+| Logistic regression (Lab 2) | `mdl = fitglm(X, y, 'Distribution', 'binomial')`; `predict` gives probabilities |
+| Fraction of correct predictions | `mean(predClass == y)` |
+| Print a value | `fprintf('Accuracy: %.1f%%\n', 100*acc)`, `disp(A)` |
+| Most frequent value | `mode(y)` |
+| Plot points coloured by class | `gscatter(X(:,1), X(:,2), y)` |
+| Decision boundary of a 2-input model (supplied) | `plotBoundary(mdl, X, y, 'title')` |
+| Confusion matrix | `confusionchart(yTrue, yPred)` |
+| Largest value and its position | `[m, i] = max(v)` |
+
+
+# Optional: Classification Learner app
+
+The **Classification Learner** app trains and compares models without code, including
+neural networks (it uses `fitcnet` internally). Try it on the seeds data from Part 2.
+
+1. Run `classificationLearner`. Choose **New Session → From Workspace**.
+   Data set variable: `Xtrain`; response: `ytrain` (from workspace).
+   Keep the default validation (5-fold cross-validation on the training rows).
+2. In the model gallery, select **All Neural Networks**, then **Train All**.
+
+   ![](img/ClassLearner_NeuralNetworks.png){width=70%}
+
+3. Select a model to see its settings: number of layers, layer sizes, activation,
+   standardization. Duplicate a model to change them and train again.
+
+   ![](img/ClassLearner_Options.png){width=70%}
+
+4. Compare the validation accuracies with your results from Task 2.4.
+5. After choosing a model: **Test Data → From Workspace** (`Xtest`, `ytest`), then **Test**.
+6. **Export Model** to the workspace as `trainedModel` and predict with
+   `trainedModel.predictFcn(Xtest)`.
+
+The Deep Learning Toolbox has a similar app, `nprtool` (Neural Net Pattern Recognition).
