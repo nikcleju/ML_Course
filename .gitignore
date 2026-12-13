@@ -2,3 +2,9 @@
 /Labs/L2_LogisticRegression/L2_LogisticRegression_files/*
 /Labs/L3_MultilayerNetworks/L3_Multilayer_files/*
 /Labs/L4_ConvolutionalNeuralNetworks/L4_ConvolutionalNeuralNetworks_files/*
+/Labs/L4_ConvolutionalNeuralNetworks_v2/data/MerchData/
+/Labs/L4_ConvolutionalNeuralNetworks_v2/data/AlienVsPredator/
+/Labs/L4_ConvolutionalNeuralNetworks_v2/data/PepsiCola/
+/Labs/L4_ConvolutionalNeuralNetworks_v2/*.jpg
+/Labs/L4_ConvolutionalNeuralNetworks_v2/*.jpeg
+/Labs/L4_ConvolutionalNeuralNetworks_v2/*.png

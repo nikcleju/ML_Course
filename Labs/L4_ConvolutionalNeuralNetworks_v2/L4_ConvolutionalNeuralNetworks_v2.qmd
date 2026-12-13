@@ -1,0 +1,329 @@
+---
+title: 'ML Laboratory 04: Convolutional Neural Networks'
+subtitle: 'Use a Pretrained CNN, Then Teach It New Classes'
+format:
+  html:
+    embed-resources: true
+    html-math-method: mathml
+  pdf:
+    pdf-engine: xelatex
+    latex-auto-install: false
+toc: true
+number-sections: true
+execute:
+  eval: false
+---
+
+# Objective
+
+Classify images with a pretrained convolutional neural network (CNN), retrain it for new classes
+(transfer learning), and recognize common training and evaluation mistakes.
+
+# How this lab works
+
+Use **MATLAB R2021a or newer** (the lab computers or MATLAB Online) with
+**Deep Learning Toolbox** and **Image Processing Toolbox**.
+Make the lab folder MATLAB's Current Folder.
+
+Each part starts with a short explanation at the whiteboard. The scripts are ready: you run them,
+look at the results, and change or add a few lines.
+
+- Run a script one section at a time: click in a section, then **Run Section** (Ctrl+Enter).
+- Where a task asks you to write code, the pattern is shown right above it. Copy it and change
+  what the task says.
+- **Checkpoints** give results you should obtain. If yours differ, ask before going on.
+- Write your answers as comments (`%` lines) in the **Answers** section at the end of each script.
+- The parts are independent: if you did not finish Part 1, start Part 2 anyway.
+
+# Part 1: a pretrained CNN looks at your photos
+
+## Concepts (explained at the board, 15 min)
+
+### Why not an MLP for images?
+
+In Lab 3, an MNIST image ($28\times28$ pixels) was a vector of 784 inputs for an MLP.
+A color image of $227\times227$ pixels has $227\cdot227\cdot3=154\,587$ values.
+A fully connected layer of 1000 neurons on this input has about **155 million** weights.
+
+The MLP also ignores which pixels are neighbours. In an image, the neighbours matter:
+edges, corners and textures are local patterns.
+
+### Convolution
+
+A **kernel** is a small matrix of weights, for example $3\times3$. It slides over the image.
+At each position, the output is the sum of the products between the kernel and the image patch
+under it, plus a bias:
+
+$$\text{output} = \sum (\text{kernel} \odot \text{patch}) + b .$$
+
+(In CNNs the kernel is **not** flipped, unlike the convolution in signal processing.)
+
+Example: a $4\times4$ image, a $3\times3$ kernel that detects vertical edges, $b=0$:
+
+$$
+\text{image}=\begin{bmatrix}3&1&0&0\\3&2&1&0\\2&3&0&1\\1&2&1&0\end{bmatrix},\qquad
+\text{kernel}=\begin{bmatrix}1&0&-1\\1&0&-1\\1&0&-1\end{bmatrix}.
+$$
+
+At the top-left position, the patch is the first 3 rows and 3 columns:
+$(3+3+2)\cdot1+(1+2+3)\cdot0+(0+1+0)\cdot(-1)=7$.
+Sliding the kernel over all 4 positions gives the $2\times2$ output $\begin{bmatrix}7&5\\4&6\end{bmatrix}$.
+An image of size $N\times N$ and a $k\times k$ kernel give an output of size $(N-k+1)\times(N-k+1)$.
+
+- The **same kernel** is used at every position, so it detects the same pattern everywhere in the image.
+- The output of one kernel is a **feature map**: it is large where the pattern is present.
+- The kernel weights are not designed by hand: they are **learned** in training, like the weights of an MLP.
+
+### Convolutional layers
+
+A color image has 3 **channels** (red, green, blue). A kernel covers all input channels:
+a $3\times3$ kernel on a color image has $3\cdot3\cdot3=27$ weights.
+
+A convolutional layer has many kernels, each with its own bias. Each kernel gives one feature map,
+so a layer with 64 kernels outputs 64 channels. These are the input channels of the next layer.
+
+**Number of parameters** of a convolutional layer with $k\times k$ kernels, $C_\text{in}$ input channels
+and $C_\text{out}$ kernels:
+
+$$(k\cdot k\cdot C_\text{in}+1)\cdot C_\text{out}.$$
+
+Example: $5\times5$ kernels, 3 input channels, 32 kernels: $(5\cdot5\cdot3+1)\cdot32=2432$ parameters.
+This does not depend on the image size.
+
+### A CNN
+
+A CNN repeats a few layer types:
+
+| Layer | What it does |
+|---|---|
+| Convolutional | kernels → feature maps |
+| ReLU | $\max(z,0)$ on each value, as in Lab 3 |
+| Max pooling | keeps the largest value in each small window (e.g. $2\times2$): the feature maps get smaller |
+| Fully connected (or $1\times1$ convolution) | combines all features into one score per class |
+| Softmax | turns the scores into probabilities, as in Lab 3 |
+
+The first layers detect simple patterns (edges, colors). Later layers combine them into more complex
+patterns (textures, object parts). The convolutional layers act as a **feature extractor**; the last
+layers act as a **classifier**.
+
+![AlexNet (2012), one of the first large CNNs (image: MDPI Remote Sensing 9(8):848).](img/AlexNet.png){width=90%}
+
+### Pretrained networks
+
+Training a large CNN needs a lot of images and computing time. Networks trained on **ImageNet**
+(1.2 million images, 1000 classes: animals, plants, vehicles, objects...) are available for free.
+This lab uses **SqueezeNet**: input images of $227\times227\times3$, 1000 classes, about 1.2 million parameters.
+
+The network outputs **1000 scores**, one per class (softmax: positive, summing to 1).
+The predicted class has the highest score.
+
+- **Top-1** correct: the highest score is the true class.
+- **Top-5** correct: the true class is among the 5 highest scores.
+
+The network knows only its 1000 classes. It has no "I don't know" answer: it always picks one of them.
+
+## In MATLAB
+
+```matlab
+net = squeezenet;                         % load the pretrained network
+inputSize = net.Layers(1).InputSize;      % [227 227 3]
+classNames = net.Layers(end).Classes;     % the 1000 class names
+
+img = imread('peppers.png');              % read an image file
+img = imresize(img, inputSize(1:2));      % resize it to 227 x 227
+[label, scores] = classify(net, img);     % predicted class and all 1000 scores
+showTop5(img, scores, classNames);        % show the image and the 5 highest scores (supplied)
+```
+
+## Task 1.1: run the network (10 min)
+
+1. Run the first two sections of `part1.m`. Look at the layers in the window that opens
+   (`analyzeNetwork`): find convolutional, ReLU, pooling and softmax layers.
+2. Section *1.1 Your prediction*: before running the next section, write what you expect for an image
+   of the **MathWorks Cap** (one of the objects of Part 2).
+3. Run section *1.1 Two objects*: a cap and a cube.
+
+**Checkpoint:** for `peppers.png`, the top class is *bell pepper*.
+
+**In Answers:** the top class and its score for the three images. Was your prediction right?
+
+## Task 1.2: your own images (12 min)
+
+Take a photo of an object with your phone, or download an image from the internet. Use JPG or PNG
+(iPhone HEIC photos cannot be read: send them by email, which converts them, or take a screenshot).
+Copy the file into the lab folder.
+
+1. In section *1.2*, copy the 4 lines of the pattern (section *Classify one image*) and change the file name.
+2. Run it. Then change only the file name, for a second image, and run it again.
+
+Try one object that is probably among the ImageNet classes (a fruit, a keyboard, a cup, a dog...)
+and one that probably is not (a person, a logo, a building on campus...).
+
+**In Answers:** for each image, the object, the top class and its score. When the network is wrong, why?
+
+## Task 1.3: parameters of the first layer (8 min)
+
+1. Run section *1.3*. It shows the first convolutional layer, `conv1`, and the size of its weights:
+   kernel height, kernel width, input channels, number of kernels.
+2. With a calculator, compute its number of parameters (formula above).
+3. Check: write one line in section *1.3* that adds the number of weights and the number of biases,
+   `numel(conv1.Weights) + numel(conv1.Bias)`.
+
+**In Answers:** your result and MATLAB's.
+
+# Part 2: teach the network new classes
+
+## Concepts (explained at the board, 10 min)
+
+### Transfer learning
+
+We want to recognize 5 objects that are not among the ImageNet classes:
+a cap, a cube, playing cards, a screwdriver and a torch (flashlight), all from MathWorks.
+We have only **75 images**, 15 per object. This is far too few to train a CNN from scratch.
+
+**Transfer learning:**
+
+1. Keep the pretrained layers: they already extract useful features (edges, textures, shapes).
+2. Replace the last layers (1000 ImageNet classes) with new ones for the **5 new classes**.
+3. Train briefly on the new images. The new layer learns 10 times faster than the old ones,
+   which change only a little.
+
+### Training
+
+Training works as in Lab 3: the cost is the cross-entropy, and the weights are changed
+step by step to reduce it.
+
+- A **mini-batch** is a group of images (here 10) used for one step.
+- An **epoch** is one pass through all training images.
+- The **learning rate** is the size of the steps.
+  - Too few epochs, or too small steps: the network is **not trained enough** (underfitting).
+  - Too large steps: training **fails**. The cost jumps or explodes (it may become `NaN`,
+    *not a number*), and the accuracy stays at the level of guessing.
+
+As in Lab 3, part of the images (here 30%) is kept for **validation**: they are not used for training,
+so the validation accuracy shows how well the network works on new images.
+
+The training window shows the accuracy (top) and the cost (bottom), for the training mini-batches
+(blue line) and the validation images (black dots).
+
+## In MATLAB
+
+`part2.m` loads and splits the images (`imdsTrain`, `imdsVal`), replaces the last layers, and trains
+`netNew`. `augVal` gives the validation images resized to $227\times227$.
+
+```matlab
+YPred = classify(netNew, augVal);         % predicted class of every validation image
+acc = mean(YPred == imdsVal.Labels)       % fraction of correct predictions
+```
+
+## Task 2.1: train (10 min)
+
+1. Before training: with 5 classes, what accuracy would random guessing give?
+2. Run the sections of `part2.m` up to *2.1 Train*, included. Training takes a few minutes.
+   Watch the training window.
+
+**Checkpoint:** the validation accuracy at the end of training is above 80%.
+
+**In Answers:** the accuracy of random guessing.
+
+## Task 2.2: validation accuracy (10 min)
+
+1. In section *2.2*, write the two lines of the pattern above: `YPred` and `acc`.
+2. Run the next section: it draws the confusion matrix and shows the misclassified images.
+
+**Checkpoint:** your `acc` is the same as the last validation accuracy in the training window.
+
+**In Answers:** the validation accuracy. Which objects are confused, if any?
+
+## Task 2.3: change one number (15 min)
+
+1. In section *Settings*, change `numEpochs` to **1**. Run the whole script with **Run** (F5).
+2. Set `numEpochs` back to 6 and change `learnRate` to **1e-2**. Run the whole script again.
+3. Set `learnRate` back to 1e-4.
+
+**Checkpoint:** both changes give a lower validation accuracy than the original settings.
+
+**In Answers:** fill in the table: the validation accuracy and what the training curves show.
+Which run did not train enough? Which run failed?
+
+# Part 3: review a colleague's script
+
+## The data: Alien vs Predator
+
+The images are from a public Kaggle dataset: pictures of the creatures from the *Alien* and the
+*Predator* films (posters, film stills, toys, drawings).
+The training folder has 347 images per class (the script uses 200 of each, to train faster),
+the validation folder 100 per class.
+
+## Task 3: find and fix the mistakes (25 min)
+
+`part3_colleague.m` does transfer learning with SqueezeNet on these images. The colleague concludes:
+*"Transfer learning does not work for these images: the network is no better than guessing."*
+
+1. Run the script. Training takes a few minutes.
+2. Save it as `part3_fixed.m`. Find the **two mistakes**. At the top of `part3_fixed.m`,
+   list each one as a comment: the line, what is wrong, and why it matters.
+3. Fix the script and run it again.
+
+**In Answers** (add a `%% Answers` section at the end of `part3_fixed.m`): the honest accuracy.
+Was the colleague right?
+
+# Files
+
+Send `part1.m`, `part2.m` and `part3_fixed.m` with your code and answers.
+
+# MATLAB summary
+
+| Purpose | Code |
+|---|---|
+| Load the pretrained network | `net = squeezenet` |
+| Input size, class names | `net.Layers(1).InputSize`, `net.Layers(end).Classes` |
+| Look at the layers | `analyzeNetwork(net)` |
+| Read and resize an image | `img = imread('file.jpg')`, `img = imresize(img, inputSize(1:2))` |
+| Classify an image | `[label, scores] = classify(net, img)` |
+| Show the 5 highest scores (supplied) | `showTop5(img, scores, classNames)` |
+| Classify many images | `YPred = classify(netNew, augVal)` |
+| Fraction of correct predictions | `mean(YPred == imdsVal.Labels)` |
+| Confusion matrix | `confusionchart(yTrue, yPred)` |
+| Number of elements of an array | `numel(A)` |
+
+# Optional
+
+## Pepsi or Coca-Cola?
+
+`data/Data_PepsiCola.zip` has 170 training and 30 test images per class.
+In a copy of `part2.m`, replace the lines that create `imds`, `imdsTrain` and `imdsVal` with:
+
+```matlab
+unzip(fullfile('data', 'Data_PepsiCola.zip'), fullfile('data', 'PepsiCola'));
+imdsTrain = imageDatastore(fullfile('data', 'PepsiCola', 'train'), ...
+    'IncludeSubfolders', true, 'LabelSource', 'foldernames');
+imdsVal = imageDatastore(fullfile('data', 'PepsiCola', 'test'), ...
+    'IncludeSubfolders', true, 'LabelSource', 'foldernames');
+```
+
+Is it harder or easier than the MathWorks objects? Look at the misclassified images.
+
+## Transfer learning with clicks: Deep Network Designer
+
+The **Deep Network Designer** app does the same as `part2.m`, without code.
+
+1. Run `deepNetworkDesigner`. Choose **SqueezeNet** from the list of pretrained networks.
+2. Replace the layers `conv10` and `ClassificationLayer_predictions` with a new
+   **convolution2dLayer** ($1\times1$, 5 filters) and a new **classificationLayer**.
+3. On the **Data** tab, import the `data/MerchData` folder (70% training, 30% validation).
+4. On the **Training** tab, set the options as in `part2.m` and train.
+5. **Export → Generate Code for Training** gives a script. Compare it with `part2.m`.
+
+A step-by-step example: search *"Transfer Learning with Deep Network Designer"* in the MATLAB documentation.
+
+## What the first layer sees
+
+```matlab
+img = imresize(imread('peppers.png'), inputSize(1:2));
+act = activations(net, img, 'conv1');            % 64 feature maps of the first layer
+act = reshape(act, size(act,1), size(act,2), 1, size(act,3));
+imshow(imtile(mat2gray(act), 'GridSize', [8 8]));
+```
+
+Which feature maps react to edges? Which ones to colors?
