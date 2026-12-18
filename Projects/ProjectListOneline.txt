@@ -1,5 +1,5 @@
 1. Brain tumor classification from MRI images with CNN networks
-2. Credit card fraud detection with MLP networks 
+2. Credit card fraud detection with MLP networks
 3. Fruit and vegetables image detection with CNN networks
 4. Image detection with MLP networks on the Fashion-MNIST dataset
 5. Recognize dog vs cat image with CNN networks
@@ -16,9 +16,9 @@
 16. Bus vs car image detection with CNN networks
 17. Cancer patology detection from the PathMNIST dataset with MLP networks
 18. Chest Xray classification on ChestMNIST with MLP networks
-19. Skin lesion classification on DermaMNIST with MLP networks 
-20. Retina disease classification on OCTMNIST with MLP networks 
+19. Skin lesion classification on DermaMNIST with MLP networks
+20. Retina disease classification on OCTMNIST with MLP networks
 21. Pneumonia detection on PneumoniaMNIST using MLP networks (or logistic regresison)
-22. Diabetic retinopathy severity classification on RetinaMNIST with MLP networks 
+22. Diabetic retinopathy severity classification on RetinaMNIST with MLP networks
 23. Breast cancer detection on BreastMNIST with MLP networks (or logistic regresison)
-24. Organ identification from CT image slices (OrganMNIST_Axial or Coronal or Saggital) with MLP networks 
+24. Organ identification from CT image slices (OrganMNIST_Axial or Coronal or Saggital) with MLP networks

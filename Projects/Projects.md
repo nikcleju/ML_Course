@@ -16,7 +16,7 @@ Examples:
 
 - image classification with CNN networks
 - classification or prediction on other data, using MLP networks or logistic regression
-- any other idea, with any other algorithm you may know or want to use
+- any other idea, with any other algorithm you may know or want to use (consult with me first)
 
 A list of datasets to choose from is provided at the end of this file.
 
@@ -27,52 +27,75 @@ You can use Matlab or other programming languages you may know (e.g. Python).
 The project should be finalized with a **written report**, consisting of a few pages, which should discuss:
 
 - The dataset used
-  - What sort of data it contains
-  - Examples of the images from each class
-  - Is the dataset balanced or unbalanced (roughly same amount of data in each category, or not)
-  - Anything else of interest
-- What is desired to obtain
-- What algorithm is used, and how you used it (parameter values etc.)
-- Results: include classification results, training results (if relevant), any other graphical or numerical result relevant for the problem
-- Any personal comments or conclusions
+  - What sort of data it contains;
+  - Examples data from each class (sample images, for image datasets; sample rows from csv files, etc.);
+  - Is the dataset balanced or unbalanced (roughly same amount of data in each category, or not);
+  - Anything else of interest;
+- The goal of the task;
+- What algorithm is used, and how you used it (parameter values etc.);
+- How you evaluated the results:
+  - Keep a separate test set, not used for training, and report the results on it;
+  - For classification tasks, report the confusion matrix and the accuracy. Pay attention for unbalanced datasets: when 99% of the data belongs to one class, a model which always predicts that class has 99% accuracy but is useless;
+- Results: include classification results, training results (if relevant), any other graphical or numerical result relevant for the problem;
+- Any personal comments or conclusions.
 
-The project must be presented in 5-10 minutes presentation, either in the last week project sessions or on some agreed date before the exam.
+Two examples of reports from previous years are available in the folder `ProjectSamples`:
+[Example 1](ProjectSamples/ML_Project_Example1.pdf) and [Example 2](ProjectSamples/ML_Project_Example2.pdf).
+
+If you use code written by others (e.g. Kaggle notebooks, tutorials, AI tools), mention the source in the report.
+You must be able to explain every part of the code you present.
+
+The project must be presented in a 5-10 minute presentation, either in the project sessions of the last week or on some agreed date before the exam.
 
 ### Tips'n Tricks and other instructions
 
-- If the dataset is too large, you can use only a smaller part of it (i.e. classify between 2 or 3 classes instead of 100)
+- If the dataset is too large, you can use only a smaller part of it (e.g. classify between 2 or 3 classes instead of 100)
 
-- Images can be resampled to a desired resolution (e.g. 224 x 224 for AlexNet)
+- Training a CNN from scratch takes a long time on a normal laptop.
+  Prefer **transfer learning**: start from a pretrained network (e.g. AlexNet, GoogLeNet, ResNet)
+  and retrain only its last layers on your data
 
-- Small MNIST like images (28x28) can be used with MLP networks. The images can also be resized to larger values such for CNNs to be used (e.g. 224 x 224 for AlexNet)
+- Images can be resized to the input size of the network
+  (e.g. 227 x 227 for AlexNet in Matlab, 224 x 224 for GoogLeNet or ResNet)
 
-- This list contains only **suggested** datasets and tasks. You can use a custom dataset (for safety, check with me first). The only requirement is that it is interesting.
+- Small MNIST-like images (28 x 28) can be used directly with MLP networks.
+  They can also be resized to larger sizes, so that CNNs can be used.
+  Since these images are grayscale (1 channel) and pretrained CNNs expect color images (3 channels),
+  the gray channel must be replicated 3 times
+  (in Matlab, use `augmentedImageDatastore` with the option `'ColorPreprocessing', 'gray2rgb'`)
+
+- Downloading datasets from Kaggle requires a (free) Kaggle account
+
+- The list below contains only **suggested** datasets and tasks.
+  You can also use a custom dataset (check with me first, see topic 25).
+  It must allow a classification or regression task, be small enough to handle on your computer,
+  and be interesting.
 
 ## List of Project Topics
 
 1. Brain tumor classification from MRI images with CNN networks
 
-    [Data source](https://www.kaggle.com/sartajbhuvaji/brain-tumor-classification-mri)
+    [Data source](https://www.kaggle.com/datasets/sartajbhuvaji/brain-tumor-classification-mri)
 
 2. Credit card fraud detection with MLP networks
 
-    [Data source](https://www.kaggle.com/mlg-ulb/creditcardfraud)
+    [Data source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
 
 3. Fruit and vegetables image detection with CNN networks
 
-    [Data source](https://www.kaggle.com/moltean/fruits)
+    [Data source](https://www.kaggle.com/datasets/moltean/fruits)
 
 4. Image detection with MLP networks on the Fashion-MNIST dataset
 
-    [Data source](https://www.kaggle.com/zalando-research/fashionmnist)
+    [Data source](https://www.kaggle.com/datasets/zalando-research/fashionmnist)
 
 5. Recognize dog vs cat image with CNN networks
 
-    [Data source](https://www.kaggle.com/vaishnavkapil/feature-detection-cnn)
+    [Data source](https://www.kaggle.com/datasets/vaishnavkapil/feature-detection-cnn)
 
 6. Detect handwritten letters with MLP networks
 
-    [Data source](https://www.kaggle.com/sachinpatel21/az-handwritten-alphabets-in-csv-format)
+    [Data source](https://www.kaggle.com/datasets/sachinpatel21/az-handwritten-alphabets-in-csv-format)
 
 7. Detect heart disease based on health measurements with logistic regression or MLP networks
 
@@ -80,43 +103,39 @@ The project must be presented in 5-10 minutes presentation, either in the last w
 
 8. Gastrointestinal Cancer MSI MSS Prediction with CNN networks
 
-    [Data source](https://www.kaggle.com/linjustin/train-val-test-tcga-coad-msi-mss)
+    [Data source](https://www.kaggle.com/datasets/linjustin/train-val-test-tcga-coad-msi-mss)
 
 9. Predict mushroom toxicity with linear regression
 
-    [Data source](https://www.kaggle.com/uciml/mushroom-classification)
+    [Data source](https://www.kaggle.com/datasets/uciml/mushroom-classification)
 
 10. Detect pneumonia from chest X-Rays using CNN networks
 
-    [Data source](https://www.kaggle.com/paultimothymooney/chest-xray-pneumonia)
+    [Data source](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
 
 11. Detect diabetes from diagnostic measurements with logistic regression or MLP (csv file)
 
-    [[Data source](https://www.kaggle.com/uciml/pima-indians-diabetes-database)
+    [Data source](https://www.kaggle.com/datasets/hasibur013/diabetes-dataset)
 
 12. Detect dog breed from images using CNN networks
 
-    [Data source](https://www.kaggle.com/venktesh/person-images) (only the dog breed part of the dataset)
+    [Data source](https://www.kaggle.com/datasets/venktesh/person-images) (only the dog breed part of the dataset)
 
 13. Recognize sign language using MLP networks on the Sign Language MNIST
 
-    [Data source](https://www.kaggle.com/datamunge/sign-language-mnist)
+    [Data source](https://www.kaggle.com/datasets/datamunge/sign-language-mnist)
 
 14. Recognize Chinese handwritten numbers using MLP networks
 
-    [Data source](https://www.kaggle.com/gpreda/chinese-mnist)
+    [Data source](https://www.kaggle.com/datasets/gpreda/chinese-mnist)
 
 15. Bird species classification with CNN networks
 
-    [Data source](https://www.kaggle.com/gpiosenka/100-bird-species)
-
-    or here:
-
-    [Data source 2](https://www.kaggle.com/datasets/kedarsai/bird-species-classification-220-categories)
+    [Data source](https://www.kaggle.com/datasets/kedarsai/bird-species-classification-220-categories)
 
 16. Bus vs car image detection with CNN networks
 
-    [Data source](https://www.kaggle.com/positivepc/object-detection)
+    [Data source](https://www.kaggle.com/datasets/positivepc/object-detection)
 
 ### MedMNIST datasets
 
@@ -166,6 +185,6 @@ Most images are resized to size 28x28 from larger images available elsewhere.
 
     - [Kaggle](https://www.kaggle.com/datasets)
 
-    - [Zenodo](https://zenodo.org/search?page=1&size=20&q=dataset&type=dataset)
+    - [Zenodo](https://zenodo.org/search?q=&f=resource_type%3Adataset)
 
-    - [UCI archive](https://archive.ics.uci.edu/ml/datasets.php)
+    - [UCI archive](https://archive.ics.uci.edu/datasets)
